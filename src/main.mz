@@ -1,0 +1,243 @@
+# mz_collections - stack, queue, counter and set data structures.
+#
+# Factories return maps whose fields are closures over a shared container
+# map (collections are accessed through the closures so the state stays
+# live after the factory returns). Call the methods with bracket syntax:
+#   let s = collections.new_stack()
+#   s["push"](1)
+#   s["pop"]()
+
+pub fn new_set(arr) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "new_set: expected an array of elements, got " + typeof(arr) }
+    }
+    let s = { items: [] }
+    for v in arr {
+        let seen = false
+        for w in s.items {
+            if w == v { seen = true }
+        }
+        if not seen { s.items.push(v) }
+    }
+    return {
+        add: fn(v) {
+            for w in s.items {
+                if w == v { return false }
+            }
+            s.items.push(v)
+            return true
+        },
+        has: fn(v) {
+            for w in s.items {
+                if w == v { return true }
+            }
+            return false
+        },
+        to_arr: fn() {
+            let out = []
+            for x in s.items { out.push(x) }
+            return out
+        },
+        size: fn() {
+            return len(s.items)
+        }
+    }
+}
+
+pub fn new_stack() {
+    let s = { items: [] }
+    return {
+        push: fn(v) {
+            s.items.push(v)
+            return len(s.items)
+        },
+        pop: fn() {
+            if len(s.items) == 0 { return null }
+            return s.items.pop()
+        },
+        peek: fn() {
+            if len(s.items) == 0 { return null }
+            return s.items[len(s.items) - 1]
+        },
+        size: fn() {
+            return len(s.items)
+        },
+        is_empty: fn() {
+            return len(s.items) == 0
+        },
+        clear: fn() {
+            s.items = []
+            return null
+        }
+    }
+}
+
+pub fn new_queue() {
+    let s = { items: [] }
+    return {
+        enqueue: fn(v) {
+            s.items.push(v)
+            return len(s.items)
+        },
+        dequeue: fn() {
+            if len(s.items) == 0 { return null }
+            let front = s.items[0]
+            let rest = []
+            let i = 1
+            let n = len(s.items)
+            while i < n {
+                rest.push(s.items[i])
+                i += 1
+            }
+            s.items = rest
+            return front
+        },
+        peek: fn() {
+            if len(s.items) == 0 { return null }
+            return s.items[0]
+        },
+        size: fn() {
+            return len(s.items)
+        },
+        is_empty: fn() {
+            return len(s.items) == 0
+        },
+        clear: fn() {
+            s.items = []
+            return null
+        }
+    }
+}
+
+pub fn set_union(a, b) {
+    if typeof(a) != "map" {
+        return { ok: false, error: "set_union: expected a set for a, got " + typeof(a) }
+    }
+    if typeof(a["to_arr"]) != "function" {
+        return { ok: false, error: "set_union: expected a set for a (built by new_set), missing to_arr" }
+    }
+    if typeof(b) != "map" {
+        return { ok: false, error: "set_union: expected a set for b, got " + typeof(b) }
+    }
+    if typeof(b["to_arr"]) != "function" {
+        return { ok: false, error: "set_union: expected a set for b (built by new_set), missing to_arr" }
+    }
+    let elems = []
+    let av = a["to_arr"]()
+    for v in av { elems.push(v) }
+    let bv = b["to_arr"]()
+    for v in bv { elems.push(v) }
+    return new_set(elems)
+}
+
+pub fn counter_add(c, v) {
+    if typeof(c) != "map" {
+        return { ok: false, error: "counter_add: expected a counter map, got " + typeof(c) }
+    }
+    for k in c {
+        if typeof(c[k]) != "int" {
+            return { ok: false, error: "counter_add: expected a counter map with int counts, key \"" + string(k) + "\" has a non-int count" }
+        }
+    }
+    if typeof(v) != "string" {
+        return { ok: false, error: "counter_add: expected a string value to count, got " + typeof(v) }
+    }
+    let cur = c[v]
+    if cur == null {
+        c.set(v, 1)
+    } else {
+        c.set(v, cur + 1)
+    }
+    return c[v]
+}
+
+pub fn counter_top(c) {
+    if typeof(c) != "map" {
+        return { ok: false, error: "counter_top: expected a counter map, got " + typeof(c) }
+    }
+    for k in c {
+        if typeof(c[k]) != "int" {
+            return { ok: false, error: "counter_top: expected a counter map with int counts, key \"" + string(k) + "\" has a non-int count" }
+        }
+    }
+    let top = null
+    let best = null
+    for k in c {
+        let cnt = c[k]
+        if best == null {
+            top = k
+            best = cnt
+        } else {
+            if cnt > best {
+                top = k
+                best = cnt
+            }
+        }
+    }
+    return top
+}
+
+pub fn new_counter(arr) {
+    if typeof(arr) != "array" {
+        return { ok: false, error: "new_counter: expected an array of string values, got " + typeof(arr) }
+    }
+    let i = 0
+    while i < len(arr) {
+        if typeof(arr[i]) != "string" {
+            return { ok: false, error: "new_counter: array elements must be strings, found " + typeof(arr[i]) + " at index " + string(i) }
+        }
+        i += 1
+    }
+    let c = {}
+    for v in arr {
+        let cur = c[v]
+        if cur == null {
+            c.set(v, 1)
+        } else {
+            c.set(v, cur + 1)
+        }
+    }
+    return c
+}
+
+pub fn set_intersect(a, b) {
+    if typeof(a) != "map" {
+        return { ok: false, error: "set_intersect: expected a set for a, got " + typeof(a) }
+    }
+    if typeof(a["to_arr"]) != "function" {
+        return { ok: false, error: "set_intersect: expected a set for a (built by new_set), missing to_arr" }
+    }
+    if typeof(b) != "map" {
+        return { ok: false, error: "set_intersect: expected a set for b, got " + typeof(b) }
+    }
+    if typeof(b["has"]) != "function" {
+        return { ok: false, error: "set_intersect: expected a set for b (built by new_set), missing has" }
+    }
+    let elems = []
+    let av = a["to_arr"]()
+    for v in av {
+        if b["has"](v) { elems.push(v) }
+    }
+    return new_set(elems)
+}
+
+pub fn set_difference(a, b) {
+    if typeof(a) != "map" {
+        return { ok: false, error: "set_difference: expected a set for a, got " + typeof(a) }
+    }
+    if typeof(a["to_arr"]) != "function" {
+        return { ok: false, error: "set_difference: expected a set for a (built by new_set), missing to_arr" }
+    }
+    if typeof(b) != "map" {
+        return { ok: false, error: "set_difference: expected a set for b, got " + typeof(b) }
+    }
+    if typeof(b["has"]) != "function" {
+        return { ok: false, error: "set_difference: expected a set for b (built by new_set), missing has" }
+    }
+    let elems = []
+    let av = a["to_arr"]()
+    for v in av {
+        if not b["has"](v) { elems.push(v) }
+    }
+    return new_set(elems)
+}

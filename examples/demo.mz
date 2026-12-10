@@ -1,0 +1,29 @@
+import mz_collections
+
+# Stack: LIFO
+let stack = mz_collections.new_stack()
+stack["push"](1)
+stack["push"](2)
+stack["push"](3)
+echo("stack size: " + string(stack["size"]()))
+echo("stack pop: " + string(stack["pop"]()))
+echo("stack peek: " + string(stack["peek"]()))
+
+# Queue: FIFO
+let queue = mz_collections.new_queue()
+queue["enqueue"]("first")
+queue["enqueue"]("second")
+echo("queue dequeue: " + queue["dequeue"]())
+echo("queue peek: " + queue["peek"]())
+
+# Counter: string value -> count
+let words = mz_collections.new_counter(["apple", "pear", "apple", "apple"])
+echo("apples: " + string(words["apple"]))
+echo("top word: " + mz_collections.counter_top(words))
+
+# Sets: union / intersect / difference
+let left = mz_collections.new_set([1, 2, 3])
+let right = mz_collections.new_set([3, 4, 5])
+echo("union: " + string(mz_collections.set_union(left, right)["to_arr"]()))
+echo("intersect: " + string(mz_collections.set_intersect(left, right)["to_arr"]()))
+echo("difference: " + string(mz_collections.set_difference(left, right)["to_arr"]()))

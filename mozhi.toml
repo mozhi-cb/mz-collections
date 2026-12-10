@@ -1,0 +1,10 @@
+[package]
+name = "mz_collections"
+version = "1.0.0"
+description = "Stack, queue, counter and set data structures for Mozhi"
+authors = ["mozhi-cb"]
+license = "MIT"
+main = "src/main.mz"
+type = "library"
+
+[dependencies]
